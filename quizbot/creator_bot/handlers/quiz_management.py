@@ -10,6 +10,7 @@ PSCGram additions:
 - Unique participant list
 - Participant attempt count and best score
 - Participant pagination
+- Generate native Telegram quiz polls
 """
 
 from __future__ import annotations
@@ -568,6 +569,12 @@ async def quiz_selection_cb(c: Client, cb: CallbackQuery) -> None:
                 InlineKeyboardButton(
                     "▶️ Play Quiz",
                     url=f"https://t.me/Quizpscbot?start={qid}",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    "📊 Generate Polls",
+                    callback_data=f"pollgen:start:{qid}:{uid}",
                 )
             ],
             [
