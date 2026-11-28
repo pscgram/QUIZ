@@ -700,7 +700,7 @@ def register(app: Client):
     app.on_callback_query(
         filters.regex(r"^pollgen:")
     )(pollgen_callback)
-
-        app.on_message(
+    
+    app.on_message(
         filters.private & filters.text & ~filters.command()
     )(pollgen_reply_handler)
