@@ -702,5 +702,5 @@ def register(app: Client):
     )(pollgen_callback)
     
     app.on_message(
-        filters.private & filters.text & ~filters.command()
+        filters.private & filters.text
     )(pollgen_reply_handler)
