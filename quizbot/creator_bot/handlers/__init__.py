@@ -1,3 +1,4 @@
+
 """
 Advance Quiz Bot — Open Source Project
 This project was originally developed by Gagan (github.com/devgaganin).
@@ -20,6 +21,7 @@ from . import (
     quiz_creation,
     quiz_editing,
     quiz_management,
+    quiz_poll_generator,
     reports,
     settings,
 )
@@ -35,6 +37,7 @@ def register(app: Client) -> None:
     ai_keys.register(app)
     settings.register(app)
     quiz_management.register(app)
+    quiz_poll_generator.register(app)
     batches.register(app)
     reports.register(app)
     quiz_editing.register(app)
