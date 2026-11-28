@@ -48,7 +48,7 @@ JOIN_KEYBOARD = InlineKeyboardMarkup(
 )
 
 # Temporary sessions are kept in memory.
-# If the bot restarts, the user can start the generation process again.
+# If the bot restarts, the user can start again.
 _POLL_SESSIONS: dict[int, dict[str, Any]] = {}
 
 
@@ -165,7 +165,7 @@ async def start_poll_generation(
     qid: str,
     uid: int,
 ):
-    """Start the poll-generation process from the selected quiz menu."""
+    """Start poll generation from the selected quiz menu."""
 
     if cb.from_user.id != uid:
         await cb.answer(
@@ -270,7 +270,10 @@ async def pollgen_callback(c: Client, cb: CallbackQuery):
             return
 
         if destination not in ("user", "group", "channel"):
-            await cb.answer("Invalid destination.", show_alert=True)
+            await cb.answer(
+                "Invalid destination.",
+                show_alert=True,
+            )
             return
 
         session["target_type"] = destination
@@ -305,7 +308,9 @@ async def pollgen_callback(c: Client, cb: CallbackQuery):
             session["end"] = session["question_count"]
             session["stage"] = "confirm"
 
-            await _show_confirmation(cb, qid, uid, session)
+            await _show_confirmation(
+                cb, qid, uid, session
+            )
             return
 
         if selection == "custom":
@@ -329,7 +334,10 @@ async def pollgen_callback(c: Client, cb: CallbackQuery):
 
     if action == "confirm":
         if session.get("stage") != "confirm":
-            await cb.answer("Invalid session.", show_alert=True)
+            await cb.answer(
+                "Invalid session.",
+                show_alert=True,
+            )
             return
 
         quiz = await _get_authorized_quiz(qid, uid)
@@ -343,6 +351,7 @@ async def pollgen_callback(c: Client, cb: CallbackQuery):
             return
 
         await cb.answer("Starting poll generation...")
+
         await _send_generated_polls(
             c,
             cb.message,
@@ -352,7 +361,10 @@ async def pollgen_callback(c: Client, cb: CallbackQuery):
         )
         return
 
-    await cb.answer("Unknown action.", show_alert=True)
+    await cb.answer(
+        "Unknown action.",
+        show_alert=True,
+    )
 
 
 async def _show_confirmation(
@@ -392,7 +404,10 @@ async def _show_confirmation(
 
 
 async def pollgen_reply_handler(c: Client, m: Message):
-    """Receive a destination or question range entered by the user."""
+    """Receive a destination or question range."""
+
+    if not m.from_user:
+        return
 
     uid = m.from_user.id
     session = _POLL_SESSIONS.get(uid)
@@ -419,7 +434,11 @@ async def pollgen_reply_handler(c: Client, m: Message):
         try:
             chat = await c.get_chat(value)
         except Exception as exc:
-            logger.warning("Could not resolve poll destination %r: %s", value, exc)
+            logger.warning(
+                "Could not resolve poll destination %r: %s",
+                value,
+                exc,
+            )
             await m.reply(
                 "❌ I could not access that destination.\n\n"
                 "Check the username or chat ID and try again. "
@@ -431,17 +450,24 @@ async def pollgen_reply_handler(c: Client, m: Message):
         expected = session.get("target_type")
 
         if expected == "user" and "private" not in chat_type:
-            await m.reply("❌ Please enter a private user's username or ID.")
+            await m.reply(
+                "❌ Please enter a private user's username or ID."
+            )
             return
 
         if expected == "group" and not any(
-            item in chat_type for item in ("group", "supergroup")
+            item in chat_type
+            for item in ("group", "supergroup")
         ):
-            await m.reply("❌ Please enter a Telegram group or supergroup.")
+            await m.reply(
+                "❌ Please enter a Telegram group or supergroup."
+            )
             return
 
         if expected == "channel" and "channel" not in chat_type:
-            await m.reply("❌ Please enter a Telegram channel.")
+            await m.reply(
+                "❌ Please enter a Telegram channel."
+            )
             return
 
         session["target_chat_id"] = chat.id
@@ -456,7 +482,10 @@ async def pollgen_reply_handler(c: Client, m: Message):
         return
 
     if stage == "range_input":
-        match = re.fullmatch(r"\s*(\d+)\s*[-–]\s*(\d+)\s*", value)
+        match = re.fullmatch(
+            r"\s*(\d+)\s*[-–]\s*(\d+)\s*",
+            value,
+        )
 
         if not match:
             await m.reply(
@@ -478,9 +507,7 @@ async def pollgen_reply_handler(c: Client, m: Message):
         session["end"] = last
         session["stage"] = "confirm"
 
-        await m.reply(
-            "✅ Question range selected.",
-        )
+        await m.reply("✅ Question range selected.")
 
         await m.reply(
             "📊 **Confirm Poll Generation**\n\n"
@@ -492,7 +519,7 @@ async def pollgen_reply_handler(c: Client, m: Message):
 
 
 def _correct_ids(question: dict, options: list[str]):
-    """Return valid zero-based correct option IDs, or None if unclear."""
+    """Return valid zero-based correct option IDs, or None."""
 
     value = question.get(
         "correct_option_ids",
@@ -505,7 +532,12 @@ def _correct_ids(question: dict, options: list[str]):
     if value is None:
         return None
 
-    values = value if isinstance(value, (list, tuple, set)) else [value]
+    values = (
+        value
+        if isinstance(value, (list, tuple, set))
+        else [value]
+    )
+
     result = []
 
     for item in values:
@@ -535,7 +567,7 @@ def _correct_ids(question: dict, options: list[str]):
 
 
 def _prepare_question(question: dict):
-    """Validate a saved question without rewriting its wording."""
+    """Validate without rewriting the source wording."""
 
     if not isinstance(question, dict):
         return None, "Invalid question data"
@@ -550,14 +582,15 @@ def _prepare_question(question: dict):
     if not isinstance(options, (list, tuple)):
         return None, "Options are missing"
 
-    # Telegram native polls allow 2 to 12 options.
     if not 2 <= len(options) <= 12:
         return None, "Telegram requires 2 to 12 options"
 
-    if any(not isinstance(option, str) or not option.strip() for option in options):
+    if any(
+        not isinstance(option, str) or not option.strip()
+        for option in options
+    ):
         return None, "An option is empty or invalid"
 
-    # Do not truncate or modify the source text.
     if len(text) > 300:
         return None, "Question exceeds Telegram's 300-character limit"
 
@@ -584,9 +617,8 @@ async def _send_generated_polls(
     quiz: dict,
     session: dict,
 ):
-    """Send the selected questions as individual Telegram quiz polls."""
+    """Send selected questions as individual Telegram quiz polls."""
 
-    qid = session["qid"]
     target = session.get("target_chat_id")
 
     if target is None:
@@ -610,7 +642,10 @@ async def _send_generated_polls(
         f"📊 Total questions: **{len(selected)}**"
     )
 
-    for number, question in enumerate(selected, start=start + 1):
+    for number, question in enumerate(
+        selected,
+        start=start + 1,
+    ):
         prepared, error = _prepare_question(question)
 
         if error:
@@ -625,20 +660,11 @@ async def _send_generated_polls(
                 "type": PollType.QUIZ,
                 "is_anonymous": True,
                 "reply_markup": JOIN_KEYBOARD,
+                "correct_option_ids": prepared["correct_ids"],
             }
-
-            correct_ids = prepared["correct_ids"]
-
-            if len(correct_ids) == 1:
-                poll_args["correct_option_id"] = correct_ids[0]
-            else:
-                poll_args["correct_option_ids"] = correct_ids
-                poll_args["allows_multiple_answers"] = True
 
             explanation = prepared["explanation"]
 
-            # Telegram limits poll explanations to 200 characters.
-            # Preserve longer explanations by sending them separately.
             if explanation and len(explanation) <= 200:
                 poll_args["explanation"] = explanation
 
@@ -652,7 +678,6 @@ async def _send_generated_polls(
                     reply_markup=JOIN_KEYBOARD,
                 )
 
-            # Avoid sending polls too quickly.
             await asyncio.sleep(1.2)
 
         except Exception as exc:
@@ -660,7 +685,12 @@ async def _send_generated_polls(
                 "Failed to send generated poll for question %s",
                 number,
             )
-            skipped.append((number, f"Telegram send failed: {str(exc)[:120]}"))
+            skipped.append(
+                (
+                    number,
+                    f"Telegram send failed: {str(exc)[:120]}",
+                )
+            )
 
     _POLL_SESSIONS.pop(uid, None)
 
@@ -700,7 +730,7 @@ def register(app: Client):
     app.on_callback_query(
         filters.regex(r"^pollgen:")
     )(pollgen_callback)
-    
+
     app.on_message(
         filters.private & filters.text
     )(pollgen_reply_handler)
