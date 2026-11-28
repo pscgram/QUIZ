@@ -701,5 +701,6 @@ def register(app: Client):
         filters.regex(r"^pollgen:")
     )(pollgen_callback)
 
-    app.on_message(
+        app.on_message(
         filters.private & filters.text & ~filters.command()
+    )(pollgen_reply_handler)
